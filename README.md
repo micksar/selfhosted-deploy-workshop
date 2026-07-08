@@ -65,8 +65,6 @@ selfhosted-deploy-workshop/
 
 ---
 
-## Setup — πριν το μάθημα (ή στην αρχή, live)
-
 ### 1. Δημιούργησε το repo στο GitHub
 
 ```bash
@@ -113,7 +111,7 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-### 4. Εγκατάσταση self-hosted runner (live στο μάθημα)
+### 4. Εγκατάσταση self-hosted runner (live)
 
 Στο GitHub repo: **Settings → Actions → Runners → New self-hosted runner**.
 Το GitHub δείχνει έτοιμες εντολές, ειδικά για το OS σου. Γενικά:
@@ -142,7 +140,7 @@ hardcoded `WorkingDirectory`). Το `docker build -t flaskapp:latest ./app`
 
 ---
 
-## Δοκίμασέ το
+## Δοκιμή
 
 ```bash
 # 1) CI στο staging

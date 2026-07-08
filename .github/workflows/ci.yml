@@ -1,0 +1,54 @@
+# ============================================================
+#  CI — τρέχει σε κάθε push στο branch "staging"
+# ============================================================
+#
+# ΣΤΟΧΟΣ: Πριν οτιδήποτε φτάσει στο master (και άρα γίνει deploy),
+#         θέλουμε να ξέρουμε ότι τα unit tests περνάνε.
+#
+# TRIGGERS:
+#   - push σε staging     → τρέχει αυτόματα
+#   - workflow_dispatch   → το κουμπί "Run workflow" στο Actions tab,
+#                           για να μπορείς να το τρέξεις χειροκίνητα
+#                           από το GitHub UI όποτε θες
+# ============================================================
+
+name: CI (staging)
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch: {}
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest        # GitHub-hosted runner — απλό CI, δεν χρειάζεται το δικό μας hardware
+
+    env:
+      APP_VERSION: "0.0.0-staging"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r app/requirements.txt
+
+      - name: Run unit tests
+        run: pytest app/tests -v
+
+      - name: Notify staging channel (GitHub Secrets example)
+        env:
+          # Το secret αυτό ζει ΜΟΝΟ στο GitHub: Settings → Secrets and
+          # variables → Actions → New repository secret. Δεν είναι γραμμένο
+          # πουθενά εδώ. Ακόμα κι αν το κάνεις echo, το GitHub Actions
+          # maskάρει αυτόματα την τιμή του στα logs σαν "***".
+          WEBHOOK: ${{ secrets.STAGING_NOTIFY_WEBHOOK }}
+        run: |
+          echo "Θα έστελνα notification στο: $WEBHOOK"
+          echo "(Η πραγματική τιμή δεν εμφανίζεται ποτέ στα logs — masked by GitHub)"

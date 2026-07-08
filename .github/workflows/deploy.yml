@@ -1,0 +1,65 @@
+# ============================================================
+#  DEPLOY — τρέχει σε κάθε push στο branch "master"
+# ============================================================
+#
+# ΣΤΟΧΟΣ: Update + restart το Flask app ΠΑΝΩ στον server, μέσω ενός
+#         self-hosted runner που τρέχει στο ίδιο μηχάνημα που
+#         εξυπηρετεί την εφαρμογή πίσω από nginx.
+#
+# ΠΡΟΑΠΑΙΤΟΥΜΕΝΑ (μία φορά, πριν το πρώτο deploy — βλέπε README.md):
+#   1. nginx εγκατεστημένο + reverse proxy config
+#      (server-setup/nginx-flaskapp.conf)
+#   2. systemd --user service εγκατεστημένο
+#      (server-setup/flaskapp.service)
+#   3. Self-hosted runner registered σε αυτό το repo
+#      (Settings → Actions → Runners → New self-hosted runner)
+#   4. GitHub Secret "APP_SECRET_KEY" δημιουργημένο
+#      (Settings → Secrets and variables → Actions)
+#
+# TRIGGERS:
+#   - push σε master       → deploy αυτόματα
+#   - workflow_dispatch    → manual deploy από το GitHub UI (Actions tab)
+# ============================================================
+
+name: Deploy (master)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    name: Deploy to self-hosted server
+    runs-on: self-hosted        # ΟΧΙ ubuntu-latest — τρέχει πάνω στο δικό μας μηχάνημα, όχι σε GitHub cloud
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: pip3 install -r app/requirements.txt
+
+      - name: Run unit tests before deploying
+        run: pytest app/tests -v      # safety gate: μη κάνεις deploy πάνω σε σπασμένο κώδικα
+
+      - name: Write secret into server .env (GitHub Secrets example)
+        env:
+          # Αυτό το secret δεν υπάρχει ΠΟΥΘΕΝΑ στο git. Ζει μόνο στο GitHub
+          # και περνάει εδώ ως environment variable ΜΟΝΟ κατά τη διάρκεια
+          # αυτού του step.
+          SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
+        run: |
+          echo "APP_SECRET_KEY=$SECRET_KEY" > app/.env
+          echo "APP_VERSION=1.0.0" >> app/.env
+          # Το app/.env είναι στο .gitignore — δεν committάρεται ΠΟΤΕ
+
+      - name: Restart the app (systemd --user service)
+        run: systemctl --user restart flaskapp
+
+      - name: Health check
+        run: |
+          sleep 2
+          curl -sf http://127.0.0.1:5000/health || (echo "Health check FAILED" && exit 1)
+          echo "Deploy OK — app healthy στο http://127.0.0.1:5000/health"
+          echo "Δες το live πίσω από nginx στο: http://<server-ip>/health"

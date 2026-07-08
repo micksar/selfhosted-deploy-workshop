@@ -1,0 +1,32 @@
+# server-setup/flaskapp.service
+#
+# systemd --user unit — τρέχει σαν κανονικός χρήστης, ΧΩΡΙΣ sudo.
+# Αυτό είναι σκόπιμο: το deploy.yml καλεί "systemctl --user restart flaskapp"
+# και δεν θέλουμε να χρειάζεται περάσουμε sudo permissions στον CI runner.
+#
+# ΠΡΟΣΟΧΗ: Άλλαξε το WORKDIR_PLACEHOLDER παρακάτω με το πραγματικό path όπου
+# ο self-hosted runner κάνει checkout αυτό το repo. Συνήθως κάτι σαν:
+#   /home/<user>/actions-runner/_work/selfhosted-deploy-workshop/selfhosted-deploy-workshop/app
+#
+# Εγκατάσταση (μία φορά, βλέπε README.md §"One-time server setup"):
+#   mkdir -p ~/.config/systemd/user
+#   cp server-setup/flaskapp.service ~/.config/systemd/user/flaskapp.service
+#   # ...άλλαξε το WORKDIR_PLACEHOLDER μέσα στο αντιγραμμένο αρχείο...
+#   loginctl enable-linger $USER     # ΚΡΙΣΙΜΟ: κρατάει το service ζωντανό
+#                                     # ακόμα κι όταν δεν είσαι logged in
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now flaskapp
+
+[Unit]
+Description=Flask /health demo app (Module 8 self-hosted deploy workshop)
+After=network.target
+
+[Service]
+WorkingDirectory=WORKDIR_PLACEHOLDER
+EnvironmentFile=WORKDIR_PLACEHOLDER/.env
+ExecStart=/usr/bin/python3 WORKDIR_PLACEHOLDER/app.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
